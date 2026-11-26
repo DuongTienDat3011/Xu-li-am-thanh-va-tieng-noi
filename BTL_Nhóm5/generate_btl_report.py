@@ -21,7 +21,7 @@ from docx.oxml.ns import nsdecls, qn
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FIG_DIR = os.path.join(BASE_DIR, "results", "figures")
-OUT_DOCX = os.path.join(BASE_DIR, "BTL_DienBieuMauGiongNoi_2251172268.docx")
+OUT_DOCX = os.path.join(BASE_DIR, "BTL_Nhóm5.docx")
 
 NAVY = RGBColor(0x1B, 0x36, 0x5D)
 BLUE = RGBColor(0x1D, 0x4E, 0xD8)

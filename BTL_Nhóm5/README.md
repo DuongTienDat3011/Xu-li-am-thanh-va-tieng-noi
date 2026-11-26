@@ -17,7 +17,7 @@
 ## 1. Cấu trúc mã nguồn
 
 ```
-BTL_DienBieuMauGiongNoi_2251172268_DuongTienDat/
+BTL_Nhóm5/
 ├── app/
 │   ├── __init__.py
 │   ├── dsp_pipeline.py      ← Tiền xử lý âm thanh: 16kHz, VAD (STE/ZCR), Spectral Subtraction, MFCC, Spectrogram
@@ -31,7 +31,7 @@ BTL_DienBieuMauGiongNoi_2251172268_DuongTienDat/
 │   └── audio/               ← File âm thanh mẫu kiểm thử
 ├── evaluate_btl.py          ← Script chạy thực nghiệm DSP, đánh giá Slot Accuracy và kiểm thử API
 ├── generate_btl_report.py   ← Script tạo báo cáo Word chuẩn Khóa luận tốt nghiệp ĐH Thủy lợi
-├── BTL_DienBieuMauGiongNoi_2251172268.docx ← Báo cáo Word hoàn chỉnh
+├── BTL_Nhóm5.docx           ← Báo cáo Word hoàn chỉnh
 └── requirements.txt
 ```
 
