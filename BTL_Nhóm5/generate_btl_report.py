@@ -3,10 +3,10 @@
 generate_btl_report.py
 ======================
 Tạo báo cáo Bài tập lớn môn Xử lý âm thanh và tiếng nói (CSE457)
-theo mẫu Khóa luận tốt nghiệp – Khoa CNTT – Trường Đại học Thủy lợi,
-trình bày tự nhiên theo văn phong sinh viên, tham khảo 2 bài báo nền tảng:
-1. Desot, Portet & Vacher (2022) - End-to-End SLU in a low resource setting (arXiv:2207.08179 / CSL 2022)
-2. Dalmia, Midha & Doshi (2026) - FormBharo: Voice Agent for Conversational Form Filling (arXiv:2608.06027)
+theo mẫu Khóa luận tốt nghiệp – Khoa CNTT – Trường Đại học Thủy lợi:
+- Toàn bộ tiêu đề, đầu mục, văn bản và bảng biểu dùng chữ đen, bảng không tô màu nền (chuẩn in ấn KLTN).
+- Dùng đúng Word Heading 1 / Heading 2 + chèn trường Mục lục tự động (Automatic TOC).
+- Đầy đủ link GitHub lưu trữ mã nguồn đề tài.
 
 Sinh viên: Dương Tiến Đạt - MSSV: 2251172268
 """
@@ -23,18 +23,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FIG_DIR = os.path.join(BASE_DIR, "results", "figures")
 OUT_DOCX = os.path.join(BASE_DIR, "BTL_Nhóm5.docx")
 
-NAVY = RGBColor(0x1B, 0x36, 0x5D)
-BLUE = RGBColor(0x1D, 0x4E, 0xD8)
-DARK = RGBColor(0x1E, 0x29, 0x3B)
-MUTED = RGBColor(0x64, 0x74, 0x8B)
+BLACK = RGBColor(0x00, 0x00, 0x00)
+GITHUB_URL = "https://github.com/DuongTienDat3011/Xu-li-am-thanh-va-tieng-noi"
 
 
-def set_cell_bg(cell, hex_color):
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
-    cell._tc.get_or_add_tcPr().append(shd)
-
-
-def set_cell_pad(cell, top=90, bottom=90, left=130, right=130):
+def set_cell_pad(cell, top=80, bottom=80, left=120, right=120):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for m, val in [("top", top), ("bottom", bottom), ("left", left), ("right", right)]:
@@ -45,16 +38,16 @@ def set_cell_pad(cell, top=90, bottom=90, left=130, right=130):
     tcPr.append(tcMar)
 
 
-def set_table_borders(table, color="CBD5E1", sz="4"):
+def set_table_borders(table, color="000000", sz="4", val="single"):
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'  <w:top w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:bottom w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:left w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:right w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:insideH w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:insideV w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:left w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:right w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:insideV w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
         f'</w:tblBorders>'
     )
     tblPr.append(borders)
@@ -64,18 +57,66 @@ def add_page_number_footer(section):
     footer = section.footer
     p = footer.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("BTL CSE457 – Trường Đại học Thủy lợi | Trang ")
+    r = p.add_run("Trang ")
     r.font.name = "Times New Roman"
-    r.font.size = Pt(10)
-    r.font.color.rgb = MUTED
+    r.font.size = Pt(11)
+    r.font.color.rgb = BLACK
 
     fldSimple = OxmlElement("w:fldSimple")
     fldSimple.set(qn("w:instr"), "PAGE")
     p._p.append(fldSimple)
 
 
+def enable_auto_update_fields(doc):
+    """Bật tự động cập nhật Mục lục khi mở file trong Microsoft Word."""
+    settings = doc.settings.element
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    settings.append(update_fields)
+
+
+def configure_heading_styles(doc):
+    """Định dạng chuẩn Times New Roman màu đen cho Heading 1 và Heading 2 để dùng Mục lục tự động."""
+    for level, size in [(1, 15), (2, 13.5)]:
+        style = doc.styles[f"Heading {level}"]
+        style.font.name = "Times New Roman"
+        style.font.size = Pt(size)
+        style.font.bold = True
+        style.font.color.rgb = BLACK
+        rPr = style.element.get_or_add_rPr()
+        rFonts = rPr.find(qn("w:rFonts"))
+        if rFonts is None:
+            rFonts = OxmlElement("w:rFonts")
+            rPr.insert(0, rFonts)
+        rFonts.set(qn("w:ascii"), "Times New Roman")
+        rFonts.set(qn("w:hAnsi"), "Times New Roman")
+        rFonts.set(qn("w:cs"), "Times New Roman")
+
+
+def add_toc_field(doc):
+    """Chèn trường Mục lục tự động (Automatic Table of Contents) của Word."""
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(4)
+    p.paragraph_format.space_after = Pt(6)
+    run = p.add_run()
+    fldChar1 = parse_xml(r'<w:fldChar %s w:fldCharType="begin"/>' % nsdecls("w"))
+    instrText = parse_xml(r'<w:instrText %s xml:space="preserve"> TOC \o "1-3" \h \z \u </w:instrText>' % nsdecls("w"))
+    fldChar2 = parse_xml(r'<w:fldChar %s w:fldCharType="separate"/>' % nsdecls("w"))
+    fldChar3 = parse_xml(r'<w:fldChar %s w:fldCharType="end"/>' % nsdecls("w"))
+    run._r.append(fldChar1)
+    run._r.append(instrText)
+    run._r.append(fldChar2)
+    run_hint = p.add_run("(Nhấn chuột phải -> Update Field -> Update entire table để hiển thị số trang mục lục tự động)")
+    run_hint.font.name = "Times New Roman"
+    run_hint.font.size = Pt(11.5)
+    run_hint.italic = True
+    run_hint.font.color.rgb = BLACK
+    run2 = p.add_run()
+    run2._r.append(fldChar3)
+
+
 def add_p(doc, text, bold=False, italic=False, size=13, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-          space_after=6, space_before=0, color=DARK, line_spacing=1.5):
+          space_after=6, space_before=0, line_spacing=1.5):
     p = doc.add_paragraph()
     p.alignment = align
     p.paragraph_format.space_before = Pt(space_before)
@@ -86,12 +127,13 @@ def add_p(doc, text, bold=False, italic=False, size=13, align=WD_ALIGN_PARAGRAPH
     r.font.size = Pt(size)
     r.bold = bold
     r.italic = italic
-    r.font.color.rgb = color
+    r.font.color.rgb = BLACK
     return p
 
 
 def add_h1(doc, text):
-    p = doc.add_paragraph()
+    """Đầu mục cấp 1 dùng style Heading 1 của Word (chữ đen)."""
+    p = doc.add_heading(level=1)
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.space_before = Pt(14)
     p.paragraph_format.space_after = Pt(8)
@@ -100,12 +142,13 @@ def add_h1(doc, text):
     r.font.name = "Times New Roman"
     r.font.size = Pt(15)
     r.bold = True
-    r.font.color.rgb = NAVY
+    r.font.color.rgb = BLACK
     return p
 
 
 def add_h2(doc, text):
-    p = doc.add_paragraph()
+    """Đầu mục cấp 2 dùng style Heading 2 của Word (chữ đen)."""
+    p = doc.add_heading(level=2)
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.space_before = Pt(10)
     p.paragraph_format.space_after = Pt(4)
@@ -114,68 +157,59 @@ def add_h2(doc, text):
     r.font.name = "Times New Roman"
     r.font.size = Pt(13.5)
     r.bold = True
-    r.font.color.rgb = BLUE
+    r.font.color.rgb = BLACK
     return p
 
 
 def add_code_box(doc, code_text, title=None):
+    """Khung công thức / sơ đồ / trích dẫn: bảng 1x1 không màu nền, viền đen mảnh."""
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_borders(tbl, color="000000", sz="4")
     cell = tbl.cell(0, 0)
-    set_cell_bg(cell, "F8FAFC")
-    set_cell_pad(cell, 100, 100, 160, 160)
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcPr.append(parse_xml(
-        f'<w:tcBorders {nsdecls("w")}>'
-        f'  <w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
-        f'  <w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
-        f'  <w:left w:val="single" w:sz="18" w:space="0" w:color="1B365D"/>'
-        f'  <w:right w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>'
-        f'</w:tcBorders>'
-    ))
+    set_cell_pad(cell, 90, 90, 140, 140)
     p = cell.paragraphs[0]
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.line_spacing = 1.15
     if title:
         rt = p.add_run(title + "\n")
         rt.font.name = "Times New Roman"
-        rt.font.size = Pt(11.5)
+        rt.font.size = Pt(12)
         rt.bold = True
-        rt.font.color.rgb = NAVY
+        rt.font.color.rgb = BLACK
     rc = p.add_run(code_text)
     rc.font.name = "Consolas"
     rc.font.size = Pt(10)
-    rc.font.color.rgb = DARK
+    rc.font.color.rgb = BLACK
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
 def add_styled_table(doc, headers, rows):
+    """Bảng dữ liệu chuẩn KLTN: không màu nền, viền đen bình thường, chữ đen."""
     tbl = doc.add_table(rows=len(rows) + 1, cols=len(headers))
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl)
+    set_table_borders(tbl, color="000000", sz="4")
     for j, h in enumerate(headers):
         c = tbl.cell(0, j)
-        set_cell_bg(c, "1B365D")
         set_cell_pad(c, 80, 80, 100, 100)
         p = c.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(h)
         r.font.name = "Times New Roman"
-        r.font.size = Pt(11.5)
+        r.font.size = Pt(12)
         r.bold = True
-        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        r.font.color.rgb = BLACK
     for i, row in enumerate(rows):
         for j, val in enumerate(row):
             c = tbl.cell(i + 1, j)
-            set_cell_bg(c, "FFFFFF" if i % 2 == 0 else "F1F5F9")
             set_cell_pad(c, 70, 70, 100, 100)
             p = c.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
             r = p.add_run(str(val))
             r.font.name = "Times New Roman"
-            r.font.size = Pt(11.5)
-            r.font.color.rgb = DARK
+            r.font.size = Pt(12)
+            r.font.color.rgb = BLACK
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
@@ -187,15 +221,17 @@ def add_figure(doc, filename, caption, width_in=5.8):
         p_img.paragraph_format.space_before = Pt(6)
         p_img.paragraph_format.space_after = Pt(2)
         p_img.add_run().add_picture(path, width=Inches(width_in))
-        add_p(doc, caption, italic=True, size=11.5, align=WD_ALIGN_PARAGRAPH.CENTER,
-              space_after=8, color=MUTED, line_spacing=1.15)
+        add_p(doc, caption, italic=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER,
+              space_after=8, line_spacing=1.15)
 
 
 def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
     doc = docx.Document()
+    configure_heading_styles(doc)
+    enable_auto_update_fields(doc)
 
     # ══════════════════════════════════════════════════════════════════════════
-    # TRANG BÌA CHUẨN MẪU CD_DuongTienDat.docx (KHUNG HỘP 1x1 + LOGO ĐH THỦY LỢI)
+    # TRANG BÌA CHUẨN MẪU CD_DuongTienDat.docx (KHUNG HỘP 1x1 ĐEN + LOGO TLU)
     # ══════════════════════════════════════════════════════════════════════════
     sec0 = doc.sections[0]
     sec0.page_width = Cm(21.0)
@@ -207,13 +243,13 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
 
     tbl_cover = doc.add_table(rows=1, cols=1)
     tbl_cover.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl_cover, color="1B365D", sz="12")
+    set_table_borders(tbl_cover, color="000000", sz="6", val="double")
     c_cov = tbl_cover.cell(0, 0)
     c_cov.width = Cm(16.0)
-    set_cell_pad(c_cov, top=320, bottom=320, left=280, right=280)
+    set_cell_pad(c_cov, top=300, bottom=300, left=260, right=260)
 
     def add_cov_p(text="", size=15, bold=False, italic=False, align=WD_ALIGN_PARAGRAPH.CENTER,
-                  space_after=6, space_before=0, color=DARK, first=False):
+                  space_after=6, space_before=0, first=False):
         p = c_cov.paragraphs[0] if first else c_cov.add_paragraph()
         p.alignment = align
         p.paragraph_format.space_before = Pt(space_before)
@@ -225,34 +261,34 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
             r.font.size = Pt(size)
             r.bold = bold
             r.italic = italic
-            r.font.color.rgb = color
+            r.font.color.rgb = BLACK
         return p
 
-    add_cov_p("TRƯỜNG ĐẠI HỌC THỦY LỢI", size=20, bold=False, color=NAVY, space_after=4, first=True)
-    add_cov_p("KHOA CÔNG NGHỆ THÔNG TIN", size=18, bold=True, color=NAVY, space_after=18)
+    add_cov_p("TRƯỜNG ĐẠI HỌC THỦY LỢI", size=20, bold=False, space_after=4, first=True)
+    add_cov_p("KHOA CÔNG NGHỆ THÔNG TIN", size=18, bold=True, space_after=18)
 
     logo_path = os.path.join(FIG_DIR, "tlu_logo.png")
     if os.path.exists(logo_path):
         p_logo = add_cov_p("", space_after=18)
         p_logo.add_run().add_picture(logo_path, width=Inches(1.75))
 
-    add_cov_p("BÁO CÁO BÀI TẬP LỚN MÔN HỌC", size=15, bold=True, color=DARK, space_after=4)
-    add_cov_p("XỬ LÝ ÂM THANH VÀ TIẾNG NÓI (CSE457)", size=15, bold=True, color=BLUE, space_after=20)
+    add_cov_p("BÁO CÁO BÀI TẬP LỚN MÔN HỌC", size=15, bold=True, space_after=4)
+    add_cov_p("XỬ LÝ ÂM THANH VÀ TIẾNG NÓI (CSE457)", size=15, bold=True, space_after=18)
 
-    p_topic = add_cov_p("", space_after=32)
+    p_topic = add_cov_p("", space_after=28)
     r_t1 = p_topic.add_run("Đề tài: ")
-    r_t1.font.name = "Times New Roman"; r_t1.font.size = Pt(18); r_t1.bold = True; r_t1.italic = True; r_t1.font.color.rgb = NAVY
+    r_t1.font.name = "Times New Roman"; r_t1.font.size = Pt(18); r_t1.bold = True; r_t1.italic = True; r_t1.font.color.rgb = BLACK
     r_t2 = p_topic.add_run("Điền biểu mẫu bằng giọng nói cho các trường có cấu trúc\n(Voice-based Form Filling for Structured Fields)")
-    r_t2.font.name = "Times New Roman"; r_t2.font.size = Pt(16.5); r_t2.bold = True; r_t2.italic = True; r_t2.font.color.rgb = NAVY
+    r_t2.font.name = "Times New Roman"; r_t2.font.size = Pt(16.5); r_t2.bold = True; r_t2.italic = True; r_t2.font.color.rgb = BLACK
 
-    add_cov_p("                   Người thực hiện: Dương Tiến Đạt", size=16, bold=True,
-              align=WD_ALIGN_PARAGRAPH.LEFT, space_before=12, space_after=6, color=DARK)
-    add_cov_p("                   Mã số sinh viên: 2251172268", size=15, bold=True,
-              align=WD_ALIGN_PARAGRAPH.LEFT, space_after=6, color=DARK)
-    add_cov_p("                   GitHub: github.com/DuongTienDat3011/Xu-li-am-thanh-va-tieng-noi", size=13, bold=False, italic=True,
-              align=WD_ALIGN_PARAGRAPH.LEFT, space_after=48, color=MUTED)
+    add_cov_p("                   Nhóm thực hiện: Nhóm 5", size=16, bold=True,
+              align=WD_ALIGN_PARAGRAPH.LEFT, space_before=8, space_after=4)
+    add_cov_p("                   Người thực hiện: Dương Tiến Đạt (MSSV: 2251172268)", size=15, bold=True,
+              align=WD_ALIGN_PARAGRAPH.LEFT, space_after=4)
+    add_cov_p(f"                   Link GitHub: {GITHUB_URL}", size=12.5, bold=False, italic=True,
+              align=WD_ALIGN_PARAGRAPH.LEFT, space_after=44)
 
-    add_cov_p("Hà Nội, 11/2026", size=15, bold=False, italic=True, color=DARK, space_before=24, space_after=0)
+    add_cov_p("Hà Nội, 11/2026", size=15, bold=False, italic=True, space_before=20, space_after=0)
 
     # Section mới cho nội dung chính (thêm số trang chân trang)
     sec1 = doc.add_section(docx.enum.section.WD_SECTION.NEW_PAGE)
@@ -270,7 +306,7 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
           "Em xin cam đoan báo cáo Bài tập lớn và mã nguồn của đề tài \"Điền biểu mẫu bằng giọng nói cho các trường có cấu trúc\" "
           "là kết quả do bản thân em tự tìm hiểu, thiết kế và lập trình trong quá trình học môn Xử lý âm thanh và tiếng nói (CSE457) "
           "tại Trường Đại học Thủy lợi. Mọi số liệu thực nghiệm, biểu đồ và tài liệu tham khảo được trình bày trong báo cáo đều trung thực, "
-          "có trích dẫn rõ ràng và toàn bộ mã nguồn được đẩy lên GitHub để phục vụ việc kiểm tra tiến độ.")
+          f"có trích dẫn rõ ràng và toàn bộ mã nguồn được lưu trữ công khai trên GitHub tại địa chỉ: {GITHUB_URL}.")
 
     add_h1(doc, "LỜI CẢM ƠN")
     add_p(doc,
@@ -296,7 +332,7 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
           italic=True)
 
     # ══════════════════════════════════════════════════════════════════════════
-    # DANH MỤC TỪ VIẾT TẮT & MỤC LỤC
+    # DANH MỤC TỪ VIẾT TẮT & MỤC LỤC TỰ ĐỘNG
     # ══════════════════════════════════════════════════════════════════════════
     add_h1(doc, "DANH MỤC CÁC TỪ VIẾT TẮT")
     add_styled_table(doc,
@@ -314,15 +350,8 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
         ]
     )
 
-    add_h1(doc, "MỤC LỤC NỘI DUNG")
-    add_p(doc,
-          "CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI VÀ NGHIÊN CỨU LIÊN QUAN\n"
-          "CHƯƠNG 2: CƠ SỞ LÝ THUYẾT\n"
-          "CHƯƠNG 3: PHÂN TÍCH, THIẾT KẾ VÀ TRIỂN KHAI HỆ THỐNG\n"
-          "CHƯƠNG 4: THỰC NGHIỆM, KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ\n"
-          "KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN\n"
-          "TÀI LIỆU THAM KHẢO",
-          bold=True, line_spacing=1.4)
+    add_p(doc, "MỤC LỤC", bold=True, size=15, align=WD_ALIGN_PARAGRAPH.CENTER, space_before=12, space_after=8)
+    add_toc_field(doc)
 
     doc.add_page_break()
 
@@ -465,8 +494,9 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
         ]
     )
 
-    add_h2(doc, "3.4. Tổ chức mã nguồn chương trình")
+    add_h2(doc, "3.4. Tổ chức mã nguồn và Kho lưu trữ GitHub")
     add_p(doc,
+          f"Toàn bộ mã nguồn của Nhóm 5 được quản lý và lưu trữ tại GitHub: {GITHUB_URL} (thư mục BTL_Nhóm5), gồm các tệp chính:\n"
           "• app/dsp_pipeline.py: Xử lý tín hiệu âm thanh (VAD, Spectral Subtraction, đo SNR, trích xuất MFCC và vẽ biểu đồ Waveform/Spectrogram).\n"
           "• app/asr_engine.py: Tích hợp Faster-Whisper để chuyển âm thanh thành chữ và pyttsx3 để đọc lại xác nhận.\n"
           "• app/slot_extractor.py: Định nghĩa schema 2 biểu mẫu, chuyển đổi số/ngày/email nói tiếng Việt, xử lý lệnh giọng nói (\"xóa hết\", \"xác nhận\", \"sửa...\") và kiểm tra ràng buộc tất định.\n"
@@ -548,12 +578,13 @@ def build_report(dsp_rows=None, slot_acc=100.0, form_rate=100.0):
         "[4] S. F. Boll, \"Suppression of Acoustic Noise in Speech Using Spectral Subtraction,\" IEEE Transactions on Acoustics, Speech, and Signal Processing, vol. 27, no. 2, pp. 113–120, 1979.",
         "[5] L. R. Rabiner, R. W. Schafer, Theory and Applications of Digital Speech Processing, Prentice-Hall, 2010.",
         "[6] Bộ môn Trí tuệ Nhân tạo – Trường Đại học Thủy lợi, Đề cương và Tài liệu hướng dẫn thực hành học phần CSE457: Xử lý âm thanh và tiếng nói.",
+        f"[7] Mã nguồn đề tài Nhóm 5 trên GitHub: {GITHUB_URL}",
     ]
     for ref in refs:
         add_p(doc, ref, size=12, space_after=4, line_spacing=1.3)
 
     doc.save(OUT_DOCX)
-    print(f"✓ Đã tạo báo cáo Word chuẩn Khóa luận ĐH Thủy lợi: {OUT_DOCX}")
+    print(f"✓ Đã tạo báo cáo Word chuẩn KLTN (chữ đen, bảng không màu, có TOC tự động): {OUT_DOCX}")
 
 
 if __name__ == "__main__":
