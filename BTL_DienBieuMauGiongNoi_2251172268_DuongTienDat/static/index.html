@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartVoice Form – Điền biểu mẫu bằng giọng nói (CSE457 – ĐH Thủy lợi)</title>
+  <style>
+    :root {
+      --navy: #1b365d;
+      --blue: #0ea5e9;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--navy), #0f294a);
+      color: #fff; padding: 18px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+    .badge-tlu { background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+    .container { max-width: 1280px; margin: 22px auto; padding: 0 18px; display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 20px; }
+    @media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+    .card h2 { margin: 0 0 14px; font-size: 16px; color: var(--navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--muted); transition: all .2s;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; transition: transform .1s, opacity .2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-danger { background: var(--err); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+    .btn-ok { background: var(--ok); color: #fff; }
+    textarea {
+      width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 14px; resize: vertical;
+    }
+    .samples { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .sample-chip {
+      text-align: left; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 6px;
+      padding: 7px 10px; font-size: 12.5px; cursor: pointer; color: #334155;
+    }
+    .sample-chip:hover { background: #e0f2fe; border-color: var(--blue); }
+    .field-row { display: grid; grid-template-columns: 165px 1fr 125px; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .field-label { font-weight: 600; font-size: 13.5px; }
+    .req-star { color: var(--err); }
+    .field-input {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;
+    }
+    .status-pill {
+      font-size: 11.5px; font-weight: 600; padding: 4px 8px; border-radius: 999px; text-align: center;
+    }
+    .st-valid { background: #dcfce7; color: #166534; }
+    .st-warning { background: #fef3c7; color: #92400e; }
+    .st-missing { background: #fee2e2; color: #991b1b; }
+    .st-empty { background: #f1f5f9; color: #64748b; }
+    .progress-bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 10px 0 16px; }
+    .progress-fill { height: 100%; background: var(--ok); width: 0%; transition: width .3s; }
+    .dsp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .dsp-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+    .dsp-box small { display: block; color: var(--muted); font-size: 11px; }
+    .dsp-box strong { font-size: 14px; color: var(--navy); }
+    #plotImg { width: 100%; border-radius: 8px; margin-top: 12px; border: 1px solid var(--border); display: none; }
+    .record-item { padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: #f8fafc; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SmartVoice Form – Điền biểu mẫu bằng giọng nói cho các trường có cấu trúc</h1>
+      <p>Đề tài BTL CSE457: Xử lý Âm thanh & Tiếng nói • Khoa CNTT – Trường Đại học Thủy lợi</p>
+    </div>
+    <div class="badge-tlu">SV: Dương Tiến Đạt • 2251172268</div>
+  </header>
+
+  <div class="container">
+    <!-- CỘT TRÁI: THU ÂM, TIỀN XỬ LÝ DSP & ASR -->
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card">
+        <h2>1. Chọn biểu mẫu & Đầu vào Giọng nói (Speech Input)</h2>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchForm('medical_intake', this)">Phiếu Tiếp nhận Bệnh nhân</button>
+          <button class="tab-btn" onclick="switchForm('pharmacy_import', this)">Phiếu Nhập kho Nhà thuốc</button>
+        </div>
+
+        <div class="controls">
+          <button id="micBtn" class="btn btn-primary" onclick="toggleMic()">🎤 Bắt đầu nói (Mic Trực tiếp)</button>
+          <label class="btn btn-outline">
+            📁 Tải tệp WAV (Chạy STFT + Whisper)
+            <input type="file" id="audioFile" accept=".wav,audio/*" style="display:none" onchange="uploadAudioFile()" />
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;">
+            <input type="checkbox" id="denoiseToggle" checked /> Khử nhiễu Spectral Subtraction
+          </label>
+        </div>
+
+        <label style="font-size:13px;font-weight:600;color:var(--muted);">Văn bản nhận dạng (Transcript):</label>
+        <textarea id="transcriptBox" placeholder="Nhấn Micro để nói tiếng Việt tự nhiên hoặc chọn câu mẫu bên dưới..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-navy" onclick="runTextExtraction()">⚡ Trích xuất & Chuẩn hóa trường</button>
+          <button class="btn btn-outline" onclick="speakConfirmation()">🔊 Đọc xác nhận (TTS)</button>
+        </div>
+
+        <div class="samples" id="sampleContainer"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Phân tích Tín hiệu Âm thanh (VAD + Spectral Subtraction + MFCC)</h2>
+        <div class="dsp-grid">
+          <div class="dsp-box"><small>Thời lượng</small><strong id="dspDur">--</strong></div>
+          <div class="dsp-box"><small>SNR ước lượng</small><strong id="dspSnr">--</strong></div>
+          <div class="dsp-box"><small>Tỉ lệ VAD</small><strong id="dspVad">--</strong></div>
+          <div class="dsp-box"><small>RMS Energy</small><strong id="dspRms">--</strong></div>
+        </div>
+        <img id="plotImg" alt="Waveform & Spectrogram" />
+        <p id="dspHint" style="font-size:12.5px;color:var(--muted);margin-top:10px;">
+          * Tải lên một tệp <code>.wav</code> để quan sát Waveform, Spectrogram trước/sau khử nhiễu STFT và chạy mô hình Faster-Whisper cục bộ.
+        </p>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: BIỂU MẪU CÓ CẤU TRÚC & KIỂM TRA RÀNG BUỘC -->
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 id="formTitle" style="border:none;margin:0;padding:0;">3. Biểu mẫu có cấu trúc</h2>
+          <span id="compText" style="font-weight:700;color:var(--navy);font-size:14px;">Hoàn thành: 0%</span>
+        </div>
+        <div class="progress-bar"><div id="compBar" class="progress-fill"></div></div>
+
+        <div id="formFieldsContainer"></div>
+
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn btn-ok" onclick="saveRecord()">💾 Xác nhận & Lưu hồ sơ</button>
+          <button class="btn btn-danger" onclick="resetForm()">🗑️ Xóa làm lại</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Lịch sử Hồ sơ đã lưu</h2>
+        <div id="recordsContainer"><em style="color:var(--muted);font-size:13px;">Chưa có hồ sơ nào được lưu.</em></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let schemas = {};
+    let currentForm = 'medical_intake';
+    let currentData = {};
+    let recognition = null;
+    let isListening = false;
+
+    const SAMPLES = {
+      medical_intake: [
+        "Tôi tên là Nguyễn Văn An, số điện thoại không chín tám bảy sáu năm bốn ba hai một, ngày sinh mười lăm tháng năm năm một chín chín chín, giới tính nam, khám chuyên khoa Nội tổng quát, ngày hẹn ngày mai.",
+        "Số CCCD 001099012345, email an chấm nguyen a còng gmail chấm com.",
+        "Sửa số điện thoại thành không chín một hai ba bốn năm sáu bảy tám."
+      ],
+      pharmacy_import: [
+        "Nhập thuốc Paracetamol 500mg, mã lô LOT2026A, số lượng một trăm năm mươi Hộp, đơn giá bốn mươi lăm nghìn đồng, hạn sử dụng 12/12/2028, nhà cung cấp Dược Hậu Giang.",
+        "Nhập thuốc Amoxicillin 500mg, mã lô AMX99, số lượng hai trăm Vỉ, đơn giá hai mươi lăm nghìn, hạn sử dụng 15/06/2028."
+      ]
+    };
+
+    async function init() {
+      const res = await fetch('/api/schemas');
+      schemas = await res.json();
+      renderForm();
+      loadRecords();
+    }
+
+    function switchForm(formId, btn) {
+      currentForm = formId;
+      currentData = {};
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('transcriptBox').value = '';
+      renderForm();
+    }
+
+    function renderForm(validated = {}) {
+      const schema = schemas[currentForm];
+      document.getElementById('formTitle').innerText = '3. ' + schema.title;
+      const container = document.getElementById('formFieldsContainer');
+      container.innerHTML = '';
+
+      schema.fields.forEach(f => {
+        const valObj = validated[f.id] || { value: currentData[f.id] || '', status: f.required ? 'missing' : 'empty', message: '' };
+        const stClass = valObj.status === 'valid' ? 'st-valid' : (valObj.status === 'warning' ? 'st-warning' : (valObj.status === 'missing' ? 'st-missing' : 'st-empty'));
+        const stLabel = valObj.status === 'valid' ? '✓ Hợp lệ' : (valObj.status === 'warning' ? '⚠ Cần kiểm tra' : (valObj.status === 'missing' ? 'Bắt buộc' : 'Tùy chọn'));
+
+        const row = document.createElement('div');
+        row.className = 'field-row';
+        row.innerHTML = `
+          <div class="field-label">${f.label} ${f.required ? '<span class="req-star">*</span>' : ''}</div>
+          <div>
+            <input class="field-input" value="${valObj.value || ''}" placeholder="VD: ${f.example}"
+                   onchange="currentData['${f.id}']=this.value" />
+            ${valObj.status === 'warning' ? `<div style="font-size:11px;color:#b45309;margin-top:2px;">${valObj.message}</div>` : ''}
+          </div>
+          <div class="status-pill ${stClass}">${stLabel}</div>
+        `;
+        container.appendChild(row);
+      });
+
+      const sc = document.getElementById('sampleContainer');
+      sc.innerHTML = '<small style="color:var(--muted);font-weight:600;">Câu nói mẫu thử nhanh:</small>';
+      SAMPLES[currentForm].forEach(txt => {
+        const b = document.createElement('button');
+        b.className = 'sample-chip';
+        b.innerText = '💬 "' + txt + '"';
+        b.onclick = () => { document.getElementById('transcriptBox').value = txt; runTextExtraction(); };
+        sc.appendChild(b);
+      });
+    }
+
+    async function runTextExtraction() {
+      const transcript = document.getElementById('transcriptBox').value;
+      if (!transcript.trim()) return;
+      const res = await fetch('/api/extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript, form_type: currentForm, current_data: currentData })
+      });
+      const data = await res.json();
+      currentData = data.extracted;
+      renderForm(data.validated);
+      updateProgress(data.completion_rate);
+      if (data.intent === 'confirm') saveRecord();
+    }
+
+    function updateProgress(rate) {
+      document.getElementById('compText').innerText = `Hoàn thành: ${rate}%`;
+      document.getElementById('compBar').style.width = `${rate}%`;
+    }
+
+    async function uploadAudioFile() {
+      const fileInput = document.getElementById('audioFile');
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append('audio', fileInput.files[0]);
+      fd.append('form_type', currentForm);
+      fd.append('denoise', document.getElementById('denoiseToggle').checked);
+      fd.append('current_data', JSON.stringify(currentData));
+
+      document.getElementById('transcriptBox').value = 'Đang tiền xử lý STFT & nhận dạng tiếng nói...';
+      const res = await fetch('/api/process_audio', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      document.getElementById('transcriptBox').value = data.asr.transcript || '(Không nhận dạng được lời nói)';
+      document.getElementById('dspDur').innerText = data.dsp.duration_s + 's';
+      document.getElementById('dspSnr').innerText = data.dsp.estimated_snr_db + ' dB';
+      document.getElementById('dspVad').innerText = data.dsp.vad_speech_ratio + '%';
+      document.getElementById('dspRms').innerText = data.dsp.rms;
+
+      if (data.plot_base64) {
+        const img = document.getElementById('plotImg');
+        img.src = 'data:image/png;base64,' + data.plot_base64;
+        img.style.display = 'block';
+      }
+      currentData = data.slots.extracted;
+      renderForm(data.slots.validated);
+      updateProgress(data.slots.completion_rate);
+    }
+
+    function toggleMic() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Trình duyệt không hỗ trợ Web Speech API. Vui lòng dùng Chrome/Edge hoặc tải tệp WAV.');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'vi-VN';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('micBtn').innerText = '⏹️ Đang nghe... (Nhấn để dừng)';
+        document.getElementById('micBtn').className = 'btn btn-danger';
+      };
+      recognition.onresult = (e) => {
+        const txt = Array.from(e.results).map(r => r[0].transcript).join('');
+        document.getElementById('transcriptBox').value = txt;
+      };
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('micBtn').innerText = '🎤 Bắt đầu nói (Mic Trực tiếp)';
+        document.getElementById('micBtn').className = 'btn btn-primary';
+        runTextExtraction();
+      };
+      recognition.start();
+    }
+
+    function speakConfirmation() {
+      const schema = schemas[currentForm];
+      const parts = schema.fields
+        .filter(f => currentData[f.id])
+        .map(f => `${f.label} là ${currentData[f.id]}`);
+      const msg = parts.length ? 'Xác nhận thông tin: ' + parts.join('. ') : 'Biểu mẫu hiện đang trống.';
+      const utter = new SpeechSynthesisUtterance(msg);
+      utter.lang = 'vi-VN';
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function saveRecord() {
+      await fetch('/api/save_record', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ form_type: currentForm, data: currentData })
+      });
+      loadRecords();
+      alert('Đã lưu hồ sơ vào hệ thống thành công!');
+    }
+
+    function resetForm() {
+      currentData = {};
+      document.getElementById('transcriptBox').value = '';
+      renderForm();
+      updateProgress(0);
+    }
+
+    async function loadRecords() {
+      const res = await fetch('/api/records');
+      const list = await res.json();
+      const box = document.getElementById('recordsContainer');
+      if (!list.length) return;
+      box.innerHTML = list.slice(0, 5).map(r => `
+        <div class="record-item">
+          <strong>#${r.id} [${r.form_type}]</strong> • <span style="color:var(--muted)">${r.timestamp}</span><br/>
+          <code>${JSON.stringify(r.data)}</code>
+        </div>
+      `).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
+
